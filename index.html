@@ -25,8 +25,23 @@
 <script>
   (function () {
     try {
-      var saved = JSON.parse(localStorage.getItem('lingua.theme.v1') || '"dark"');
-      if (saved === 'light') document.documentElement.classList.remove('dark');
+      var saved = localStorage.getItem('lingua.theme.v1');
+      var theme;
+      if (saved === null) {
+        /* No stored preference → follow the OS. */
+        theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)
+          ? 'light'
+          : 'dark';
+      } else {
+        theme = JSON.parse(saved);
+      }
+      if (theme === 'light') {
+        document.documentElement.classList.remove('dark');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', '#f8fafc');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
     } catch (e) { /* ignore */ }
   })();
 </script>
@@ -145,22 +160,43 @@
     animation: shimmerMove 1.6s ease-in-out infinite;
   }
 
-  .btn-glow {
+  /* Colored glow reserved for dark mode; light mode falls back to shadow-lg. */
+  html.dark .btn-glow {
     box-shadow: 0 8px 28px -10px rgba(99,102,241,.65);
   }
-  .btn-glow:hover:not(:disabled) {
+  html.dark .btn-glow:hover:not(:disabled) {
     box-shadow: 0 12px 36px -10px rgba(99,102,241,.85);
   }
 
   #source-text::-webkit-scrollbar { width: 6px; }
-</style>
+
+  /* Slightly darken secondary text in light mode for better contrast. */
+  html:not(.dark) .text-slate-400 { color: #64748b; }
+  /* ===== Light mode polish ===== */
+  html:not(.dark) body {
+    /* Three soft radial washes over the neutral base — depth without color noise. */
+    background:
+      radial-gradient(1000px 500px at 50% -150px, rgba(99,102,241,.10), transparent 65%),
+      radial-gradient(700px 400px at 85% 10%, rgba(217,70,239,.06), transparent 60%),
+      radial-gradient(600px 400px at 15% 30%, rgba(139,92,246,.05), transparent 60%),
+      #f8fafc;
+  }
+
+  ::selection {
+    background: rgba(99,102,241,.22);
+    color: inherit;
+  }
+  html.dark ::selection {
+    background: rgba(129,140,248,.35);
+    color: inherit;
+  }
 </style>
 </head>
 
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-[#0a0e14] dark:text-slate-100">
 
 <!-- ================= HEADER ================= -->
-<header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0a0e14]/85">
+<header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#0a0e14]/85">
   <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
     <a href="#" id="brand-link" class="flex items-center gap-2.5 rounded-lg focus-ring">
       <span class="grid h-8 w-8 place-items-center rounded-lg bg-indigo-600 text-white shadow-sm">
@@ -202,7 +238,7 @@
 
     <!-- Language bar -->
     <div class="relative mx-auto mt-7 max-w-3xl md:mt-9">
-            <div class="relative z-30 flex items-center gap-1.5 rounded-2xl border border-slate-200/80 bg-white/80 px-1.5 pb-1.5 pt-6 shadow-sm backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/60 sm:gap-2 sm:px-2 sm:pb-2 sm:pt-6">
+      <div class="relative z-30 flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-1.5 pb-1.5 pt-6 shadow-sm backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/60 sm:gap-2 sm:px-2 sm:pb-2 sm:pt-6">
 
         <span class="pointer-events-none absolute left-4 top-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 sm:left-5">From</span>
 
@@ -220,8 +256,8 @@
     </div>
 
     <!-- Workspace -->
-    <div class="relative z-0 mx-auto mt-5 max-w-3xl rounded-2xl bg-gradient-to-br from-indigo-500/25 via-violet-500/15 to-fuchsia-500/25 p-[1px] shadow-xl shadow-indigo-500/5">
-      <div class="overflow-hidden rounded-[15px] bg-white/85 backdrop-blur-xl md:grid md:grid-cols-2 md:divide-x md:divide-slate-200/80 dark:bg-slate-900/60 dark:md:divide-slate-800/80">
+    <div class="relative z-0 mx-auto mt-5 max-w-3xl rounded-2xl bg-gradient-to-br from-indigo-500/45 via-violet-500/30 to-fuchsia-500/45 p-[1px] shadow-xl shadow-slate-900/[.08] dark:from-indigo-500/25 dark:via-violet-500/15 dark:to-fuchsia-500/25 dark:shadow-indigo-500/5">
+      <div class="overflow-hidden rounded-[15px] bg-white backdrop-blur-xl md:grid md:grid-cols-2 md:divide-x md:divide-slate-200 dark:bg-slate-900/60 dark:md:divide-slate-800/80">
 
         <!-- Source panel -->
         <div class="relative p-4 sm:p-5">
@@ -295,7 +331,7 @@
 
           <div id="output" aria-live="polite" class="min-h-[8.5rem] text-[15px] leading-relaxed"></div>
 
-          <div id="result-meta" class="mt-3 hidden items-center gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-slate-800/60 dark:text-slate-500"></div>
+          <div id="result-meta" class="mt-3 hidden items-center gap-2 border-t border-slate-200/70 pt-3 text-[11px] text-slate-400 dark:border-slate-800/60 dark:text-slate-500"></div>
         </div>
       </div>
     </div>
@@ -321,7 +357,7 @@
     <!-- Header -->
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex items-start gap-3">
-        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-slate-900/10 dark:shadow-indigo-500/25">
           <i data-lucide="history" class="h-5 w-5"></i>
         </span>
         <div>
@@ -348,7 +384,7 @@
       <div class="relative max-w-md flex-1">
         <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
         <input type="text" id="history-search" placeholder="Search translations..." autocomplete="off"
-          class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100" />
+          class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 shadow-sm outline-none transition-colors placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100" />
         <button type="button" id="history-search-clear" aria-label="Clear search"
           class="hidden absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300">
           <i data-lucide="x" class="h-3.5 w-3.5"></i>
@@ -367,7 +403,7 @@
     <!-- Header -->
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex items-start gap-3">
-        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-amber-500/25">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-slate-900/10 dark:shadow-amber-500/25">
           <i data-lucide="star" class="h-5 w-5 fill-current"></i>
         </span>
         <div>
@@ -394,7 +430,7 @@
       <div class="relative max-w-md flex-1">
         <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
         <input type="text" id="favorites-search" placeholder="Search favorites..." autocomplete="off"
-          class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100" />
+          class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-10 text-sm text-slate-900 shadow-sm outline-none transition-colors placeholder:text-slate-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-100" />
         <button type="button" id="favorites-search-clear" aria-label="Clear search"
           class="hidden absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300">
           <i data-lucide="x" class="h-3.5 w-3.5"></i>
@@ -416,7 +452,7 @@
 </main>
 
 <!-- ================= MOBILE BOTTOM NAV ================= -->
-<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/92 backdrop-blur-md md:hidden dark:border-slate-800 dark:bg-[#0a0e14]/92"
+<nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md md:hidden dark:border-slate-800 dark:bg-[#0a0e14]/92"
   style="padding-bottom: env(safe-area-inset-bottom);" aria-label="Primary mobile">
   <div class="mx-auto grid max-w-md grid-cols-3">
     <button type="button" data-nav="translator" data-nav-style="mobile">
@@ -439,7 +475,7 @@
     <div class="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-indigo-500/10 to-transparent dark:from-indigo-500/15" aria-hidden="true"></div>
 
     <div class="relative flex items-start gap-3">
-      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/30">
+      <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-lg shadow-slate-900/10 dark:shadow-indigo-500/30">
         <i data-lucide="languages" class="h-6 w-6"></i>
       </span>
       <div class="min-w-0 flex-1">
@@ -469,7 +505,7 @@
 
 <!-- ================= SCROLL TO TOP ================= -->
 <button type="button" id="scroll-top" aria-label="Back to top" title="Back to top"
-  class="group fixed right-4 bottom-24 z-40 grid h-12 w-12 scale-0 place-items-center rounded-full border border-slate-200/80 bg-white/90 text-slate-600 opacity-0 shadow-lg shadow-indigo-500/10 backdrop-blur-xl transition-all duration-300 ease-out pointer-events-none hover:-translate-y-0.5 hover:border-indigo-300 hover:text-indigo-600 hover:shadow-xl hover:shadow-indigo-500/25 active:scale-90 dark:border-slate-800/80 dark:bg-slate-900/90 dark:text-slate-300 dark:hover:border-indigo-500/40 dark:hover:text-indigo-400 dark:hover:shadow-indigo-500/30 md:bottom-8">
+  class="group fixed right-4 bottom-24 z-40 grid h-12 w-12 scale-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 opacity-0 shadow-lg shadow-slate-900/10 backdrop-blur-xl transition-all duration-300 ease-out pointer-events-none hover:-translate-y-0.5 hover:border-indigo-300 hover:text-indigo-600 hover:shadow-xl hover:shadow-slate-900/15 active:scale-90 dark:border-slate-800/80 dark:bg-slate-900/90 dark:text-slate-300 dark:shadow-indigo-500/10 dark:hover:border-indigo-500/40 dark:hover:text-indigo-400 dark:hover:shadow-indigo-500/30 md:bottom-8">
   <svg class="pointer-events-none absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
     <defs>
       <linearGradient id="scroll-progress-grad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -1158,7 +1194,17 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !confirmEl.hasAttribute('inert')) closeConfirm();
+    if (e.key === 'Escape' && !confirmEl.classList.contains('hidden')) closeConfirm();
+  });
+
+  /* Theme toggle shortcut: Ctrl/Cmd + Shift + L */
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'l') {
+      e.preventDefault();
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'light' : 'dark');
+      toast('Theme: ' + (isDark ? 'Light' : 'Dark'), 'success');
+    }
   });
 
   /* =========================================================
@@ -1326,23 +1372,68 @@
      9. THEME
      ========================================================= */
 
-  function applyTheme(theme) {
+  function getSystemTheme() {
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)
+      ? 'light'
+      : 'dark';
+  }
+
+  /** Apply a theme without persisting it. Used for OS-driven + cross-tab updates. */
+  function applyThemeSilent(theme) {
     const isDark = theme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
-    Store.write(KEYS.theme, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', isDark ? '#0a0e14' : '#f8fafc');
   }
 
+  /** User-initiated theme change — applies AND persists. */
+  function applyTheme(theme) {
+    applyThemeSilent(theme);
+    Store.write(KEYS.theme, theme);
+  }
+
   function initTheme() {
-    const saved = Store.read(KEYS.theme, 'dark');
-    applyTheme(saved === 'light' ? 'light' : 'dark');
+    const saved = Store.read(KEYS.theme, null);
+    const theme = (saved === 'light' || saved === 'dark') ? saved : getSystemTheme();
+    /* Use silent here: if we have no explicit preference, we don't want to persist. */
+    applyThemeSilent(theme);
   }
 
   themeToggle.addEventListener('click', function () {
     const isDark = document.documentElement.classList.contains('dark');
     applyTheme(isDark ? 'light' : 'dark');
   });
+
+  /* ---- Cross-tab theme sync ----
+     When another tab writes a new theme, follow it silently.
+     Using applyThemeSilent avoids the ping-pong loop that would
+     happen if each tab re-wrote the same value to storage. */
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEYS.theme || e.newValue === null) return;
+    try {
+      const incoming = JSON.parse(e.newValue);
+      if (incoming === 'light' || incoming === 'dark') {
+        applyThemeSilent(incoming);
+      }
+    } catch (err) { /* ignore malformed */ }
+  });
+
+  /* ---- Live-follow OS theme ----
+     Only kicks in when the user has never made an explicit choice.
+     The moment they toggle manually, `lingua.theme.v1` is written
+     and OS changes stop overriding. */
+  if (window.matchMedia) {
+    try {
+      const mq = window.matchMedia('(prefers-color-scheme: light)');
+      const onOSChange = function (ev) {
+        if (Store.read(KEYS.theme, null) === null) {
+          applyThemeSilent(ev.matches ? 'light' : 'dark');
+        }
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onOSChange);
+      else if (mq.addListener) mq.addListener(onOSChange);
+    } catch (e) { /* ignore unsupported browsers */ }
+  }
 
   /* =========================================================
      10. LANGUAGE SELECTORS
@@ -2028,7 +2119,7 @@
     const isFav = (options && options.isFav) || isFavView;
 
     const card = document.createElement('article');
-    card.className = 'group relative overflow-hidden rounded-xl border border-slate-200/80 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-500/5 dark:border-slate-800/80 dark:bg-slate-900/60 dark:hover:border-indigo-500/30 dark:hover:shadow-indigo-500/10';
+    card.className = 'group relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg hover:shadow-slate-900/10 dark:border-slate-800/80 dark:bg-slate-900/60 dark:hover:border-indigo-500/30 dark:hover:shadow-indigo-500/10';
     card.setAttribute('data-id', entry.id);
 
     const srcCode = entry.sourceLang === 'auto'
@@ -2072,7 +2163,7 @@
       '</p>' +
 
       /* Translation surface */
-      '<div class="mt-2.5 rounded-lg border border-slate-100 bg-slate-50/80 p-3 dark:border-slate-800/60 dark:bg-slate-950/40">' +
+      '<div class="mt-2.5 rounded-lg border border-slate-200/70 bg-slate-50 p-3 dark:border-slate-800/60 dark:bg-slate-950/40">' +
         '<p class="line-clamp-3 text-sm font-medium leading-relaxed text-slate-900 dark:text-slate-100">' +
           escapeHtml(entry.translatedText) +
         '</p>' +
@@ -2298,7 +2389,7 @@
   function renderEmptyState(container, iconName, title, subtitle) {
     container.innerHTML =
       '<div class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 px-6 py-14 text-center dark:border-slate-800">' +
-        '<span class="grid h-11 w-11 place-items-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">' +
+        '<span class="grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-slate-100 to-slate-50 text-slate-400 ring-1 ring-slate-200/60 dark:bg-slate-800 dark:from-slate-800 dark:to-slate-800 dark:text-slate-500 dark:ring-slate-700/60">' +
           '<i data-lucide="' + iconName + '" class="h-5 w-5"></i>' +
         '</span>' +
         '<p class="mt-1 text-sm font-medium text-slate-700 dark:text-slate-300">' + escapeHtml(title) + '</p>' +
